@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="card">
+  <h1>{{ app_name }}</h1>
+  <p class="muted">
+    Entorno: <strong>{{ app_env }}</strong> · Esqueleto Docker reproducible (Sesión 2).
+    El navegador nunca almacena JWT; la sesión se gestionará mediante BFF y cookie opaca.
+  </p>
+</section>
+
+<section class="card">
+  <h2>Acceso de usuario (Keycloak + MFA)</h2>
+  <p>
+    La aplicación parte del inicio de sesión autenticado con <strong>contraseña + TOTP (MFA obligatorio)</strong>
+    mediante <strong>Keycloak</strong> en una base de datos de identidad independiente de la base de datos de modelos.
+  </p>
+  <p class="muted">
+    Estado en Sesión 2: flujo OIDC + PKCE preparado para activarse en las Sesiones 12–13. Roles previstos:
+    <code>lector</code>, <code>analista</code> y <code>administrador</code>.
+  </p>
+  <button type="button" class="btn" disabled aria-disabled="true">
+    Iniciar sesión con Keycloak + MFA (Sesión 12)
+  </button>
+</section>
+
+<section class="card">
+  <h2>Estado del entorno y dependencias</h2>
+  <div class="grid">
+    <div>
+      <strong>Readiness global:</strong>
+      {% if readiness.is_ready %}
+        <span class="badge badge-ok">ready</span>
+      {% else %}
+        <span class="badge badge-err">not_ready</span>
+      {% endif %}
+    </div>
+    <div>
+      <strong>PostgreSQL (aplicación):</strong>
+      {% if readiness.database_status == "ok" %}
+        <span class="badge badge-ok">ok</span>
+      {% else %}
+        <span class="badge badge-err">unavailable</span>
+      {% endif %}
+    </div>
+    <div>
+      <strong>Redis (cola y sesiones):</strong>
+      {% if readiness.redis_status == "ok" %}
+        <span class="badge badge-ok">ok</span>
+      {% else %}
+        <span class="badge badge-err">unavailable</span>
+      {% endif %}
+    </div>
+  </div>
+  <p class="muted" style="margin-top: 1rem;">
+    Comprobaciones JSON:
+    <a href="/health/live">/health/live</a> ·
+    <a href="/health/ready">/health/ready</a> ·
+    <a href="/docs">OpenAPI (/docs)</a>
+  </p>
+</section>
+{% endblock %}
