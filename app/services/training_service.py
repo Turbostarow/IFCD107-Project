@@ -1,12 +1,14 @@
 """Creacion y ejecucion de trabajos de entrenamiento RQ."""
 
 from uuid import UUID, uuid4
+import hashlib
+import joblib
 import pandas as pd
 from redis import Redis
 from rq import Queue
 from sqlalchemy.orm import Session
 from app.core.config import get_settings
-from app.models.domain import Dataset, Experiment, utc_now
+from app.models.domain import Dataset, Experiment, RegisteredModel, utc_now
 from app.repositories.dataset_repository import DatasetRepository
 from app.repositories.experiment_repository import ExperimentRepository
 from app.services.model_service import train_regressor
@@ -40,7 +42,13 @@ def run_training(experiment_id: UUID) -> dict:
         schema = dataset.schema_json or {}
         frame = pd.read_csv(settings.storage_root / dataset.storage_key, sep=schema.get("separator", ","), decimal=schema.get("decimal", "."))
         partition = build_partition(frame)
-        _, result = train_regressor(frame, dataset.target_column, experiment.estimator_key, partition.train_indices, partition.test_indices, set(schema.get("excluded_identifier_columns", [])))
+        pipeline, result = train_regressor(frame, dataset.target_column, experiment.estimator_key, partition.train_indices, partition.test_indices, set(schema.get("excluded_identifier_columns", [])))
+        model_id = uuid4()
+        models_dir = (settings.storage_root / "models").resolve(); models_dir.mkdir(parents=True, exist_ok=True)
+        artifact = models_dir / f"{model_id.hex}.joblib"
+        joblib.dump(pipeline, artifact)
+        digest = hashlib.sha256(artifact.read_bytes()).hexdigest()
+        session.add(RegisteredModel(id=model_id, experiment_id=experiment.id, owner_sub=experiment.owner_sub, name=f"{experiment.estimator_key}-{dataset.name}", version="1.0.0", artifact_key=f"models/{model_id.hex}.joblib", manifest_sha256=digest, is_published=False, status="active", created_at=utc_now(), updated_at=utc_now()))
         experiment.metrics_json = result.metrics
         experiment.status = "completed"
         session.commit()

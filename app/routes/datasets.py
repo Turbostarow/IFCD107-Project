@@ -21,6 +21,8 @@ from app.services.model_service import compare_models
 from app.repositories.experiment_repository import ExperimentRepository
 from app.services.training_service import enqueue_training
 import pandas as pd
+import joblib
+from app.repositories.model_repository import ModelRepository
 
 router = APIRouter(prefix="/api/datasets", tags=["datasets"])
 
@@ -202,3 +204,16 @@ def get_experiment(
     if experiment is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Experimento no encontrado.")
     return {"experiment_id": str(experiment.id), "job_id": experiment.job_id, "status": experiment.status, "metrics": experiment.metrics_json, "error": experiment.error_message}
+
+
+@router.post("/models/{model_id}/predict")
+def predict(model_id: UUID, features: dict, user: CurrentUser = Depends(get_current_user), session: Session = Depends(get_db_session)) -> dict:
+    """Realiza una prediccion individual con un modelo propio registrado."""
+    model = ModelRepository(session).get_by_id_and_owner(model_id, user.sub)
+    if model is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Modelo no encontrado.")
+    root = get_settings().storage_root.resolve(); path = (root / model.artifact_key).resolve()
+    if not path.is_relative_to(root) or not path.is_file():
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Artefacto no disponible.")
+    prediction = joblib.load(path).predict(pd.DataFrame([features]))[0]
+    return {"model_id": str(model.id), "prediction": float(prediction), "unit": "EUR"}
