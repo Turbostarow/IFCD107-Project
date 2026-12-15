@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 
 from app.core.auth import CurrentUser, get_current_user, require_analista
 from app.core.database import get_session_factory
+from app.core.config import get_settings
 from app.repositories.dataset_repository import DatasetRepository
 from app.schemas.dataset import (
     DatasetImportResponse,
@@ -15,6 +16,9 @@ from app.schemas.dataset import (
     DatasetReadResponse,
 )
 from app.services.dataset_service import DatasetService, DatasetValidationError
+from app.services.preprocessing_service import analyze_csv, build_partition
+from app.services.model_service import compare_models
+import pandas as pd
 
 router = APIRouter(prefix="/api/datasets", tags=["datasets"])
 
@@ -107,3 +111,64 @@ def get_dataset(
             detail="Dataset no encontrado.",
         )
     return DatasetReadResponse.model_validate(dataset)
+
+
+@router.get("/{dataset_id}/eda")
+def dataset_eda(
+    dataset_id: UUID,
+    user: CurrentUser = Depends(get_current_user),
+    session: Session = Depends(get_db_session),
+) -> dict:
+    """Devuelve EDA y contrato de particion solo para el propietario."""
+    repo = DatasetRepository(session)
+    dataset = repo.get_by_id_and_owner(dataset_id, user.sub)
+    if dataset is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Dataset no encontrado.")
+    schema = dataset.schema_json or {}
+    storage_path = (get_settings().storage_root / dataset.storage_key).resolve()
+    storage_root = get_settings().storage_root.resolve()
+    if not storage_path.is_relative_to(storage_root) or not storage_path.is_file():
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Artefacto no disponible.")
+    return analyze_csv(
+        str(storage_path),
+        schema.get("separator", ","),
+        schema.get("decimal", "."),
+        dataset.target_column,
+        set(schema.get("excluded_identifier_columns", [])),
+    )
+
+
+@router.post("/{dataset_id}/compare")
+def compare_dataset_models(
+    dataset_id: UUID,
+    user: CurrentUser = Depends(require_analista),
+    session: Session = Depends(get_db_session),
+) -> dict:
+    """Compara los 11 regresores sobre el dataset del usuario autenticado."""
+    repo = DatasetRepository(session)
+    dataset = repo.get_by_id_and_owner(dataset_id, user.sub)
+    if dataset is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Dataset no encontrado.")
+    schema = dataset.schema_json or {}
+    storage_root = get_settings().storage_root.resolve()
+    storage_path = (storage_root / dataset.storage_key).resolve()
+    if not storage_path.is_relative_to(storage_root) or not storage_path.is_file():
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Artefacto no disponible.")
+    frame = pd.read_csv(storage_path, sep=schema.get("separator", ","), decimal=schema.get("decimal", "."))
+    partition = build_partition(frame)
+    results = compare_models(
+        frame,
+        dataset.target_column,
+        partition.train_indices,
+        partition.test_indices,
+        set(schema.get("excluded_identifier_columns", [])),
+    )
+    return {
+        "dataset_id": str(dataset.id),
+        "target_column": dataset.target_column,
+        "selection_metric": "rmse",
+        "results": [
+            {"estimator_key": item.estimator_key, "metrics": item.metrics, "train_rows": item.train_rows, "test_rows": item.test_rows}
+            for item in results
+        ],
+    }

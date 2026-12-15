@@ -33,6 +33,9 @@ class Settings(BaseSettings):
     rq_job_timeout_seconds: int = Field(default=120)
 
     health_timeout_seconds: float = Field(default=2.0)
+    dev_username: str = Field(default="analyst")
+    dev_password_hash: str = Field(default="")
+    session_secret: str = Field(default="change-me-in-development")
 
 
 @lru_cache(maxsize=1)

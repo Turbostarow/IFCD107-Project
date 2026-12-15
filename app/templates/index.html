@@ -1,11 +1,28 @@
 {% extends "base.html" %}
 
 {% block content %}
+{% if user %}
+<section class="card">
+  <h2>Sesión activa</h2>
+  <p>Has iniciado sesión como <strong>{{ user.sub }}</strong> · rol: <strong>{{ user.roles | join(', ') }}</strong></p>
+  <form method="post" action="/logout"><button type="submit" class="btn">Cerrar sesión</button></form>
+</section>
+{% else %}
+<section class="card">
+  <h2>Inicio de sesión local (desarrollo)</h2>
+  <form method="post" action="/login">
+    <label>Username <input name="username" required autocomplete="username"></label>
+    <label>Contraseña <input name="password" type="password" required autocomplete="current-password"></label>
+    <button type="submit" class="btn">Entrar</button>
+  </form>
+</section>
+{% endif %}
+
 <section class="card">
   <h1>{{ app_name }}</h1>
   <p class="muted">
-    Entorno: <strong>{{ app_env }}</strong> · Esqueleto Docker reproducible (Sesión 2).
-    El navegador nunca almacena JWT; la sesión se gestionará mediante BFF y cookie opaca.
+    Entorno: <strong>{{ app_env }}</strong> · Estructura Docker reproducible (Sesión 2).
+    El navegador no almacena JWT; la sesión se gestionará mediante BFF y una cookie opaca.
   </p>
 </section>
 
@@ -16,11 +33,11 @@
     mediante <strong>Keycloak</strong> en una base de datos de identidad independiente de la base de datos de modelos.
   </p>
   <p class="muted">
-    Estado en Sesión 2: flujo OIDC + PKCE preparado para activarse en las Sesiones 12–13. Roles previstos:
+    Estado en la sesión 2: flujo OIDC + PKCE preparado para activarse en las sesiones 12–13. Roles previstos:
     <code>lector</code>, <code>analista</code> y <code>administrador</code>.
   </p>
   <button type="button" class="btn" disabled aria-disabled="true">
-    Iniciar sesión con Keycloak + MFA (Sesión 12)
+    Iniciar sesión con Keycloak + MFA (sesión 12)
   </button>
 </section>
 
@@ -28,11 +45,11 @@
   <h2>Estado del entorno y dependencias</h2>
   <div class="grid">
     <div>
-      <strong>Readiness global:</strong>
+      <strong>Estado general:</strong>
       {% if readiness.is_ready %}
         <span class="badge badge-ok">ready</span>
       {% else %}
-        <span class="badge badge-err">not_ready</span>
+        <span class="badge badge-err">no disponible</span>
       {% endif %}
     </div>
     <div>
@@ -40,7 +57,7 @@
       {% if readiness.database_status == "ok" %}
         <span class="badge badge-ok">ok</span>
       {% else %}
-        <span class="badge badge-err">unavailable</span>
+        <span class="badge badge-err">no disponible</span>
       {% endif %}
     </div>
     <div>
@@ -48,7 +65,7 @@
       {% if readiness.redis_status == "ok" %}
         <span class="badge badge-ok">ok</span>
       {% else %}
-        <span class="badge badge-err">unavailable</span>
+        <span class="badge badge-err">no disponible</span>
       {% endif %}
     </div>
   </div>
