@@ -1,0 +1,7 @@
+{
+  "realm": "ifcd107",
+  "enabled": true,
+  "registrationAllowed": false,
+  "roles": {"realm": [{"name": "lector"}, {"name": "analista"}, {"name": "administrador"}]},
+  "clients": [{"clientId": "ifcd107-web", "enabled": true, "protocol": "openid-connect", "publicClient": true, "standardFlowEnabled": true, "redirectUris": ["https://localhost/auth/callback"], "webOrigins": ["https://localhost"], "attributes": {"pkce.code.challenge.method": "S256"}}]
+}

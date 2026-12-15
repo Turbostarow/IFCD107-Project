@@ -29,10 +29,12 @@ def get_current_user(
     x_dev_user: str | None = Header(default=None, alias="X-Dev-User"),
     x_dev_roles: str | None = Header(default=None, alias="X-Dev-Roles"),
     authorization: str | None = Header(default=None),
+    oidc_access_token: str | None = Cookie(default=None),
 ) -> CurrentUser:
     """Devuelve el usuario simulado unicamente en entorno local/test."""
     settings = get_settings()
     if settings.app_env not in {"development", "test"}:
+        authorization = authorization or (f"Bearer {oidc_access_token}" if oidc_access_token else None)
         if not authorization or not authorization.startswith("Bearer "):
             raise HTTPException(status_code=401, detail="Token Bearer requerido.")
         token = authorization.removeprefix("Bearer ").strip()

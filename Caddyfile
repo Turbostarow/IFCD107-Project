@@ -1,6 +1,8 @@
 https://localhost {
     tls internal
-    reverse_proxy web:8000
+    @oidc path /realms/* /resources/* /js/* /admin/*
+    handle @oidc { reverse_proxy keycloak:8080 }
+    handle { reverse_proxy web:8000 }
     header {
         Strict-Transport-Security "max-age=31536000"
         X-Content-Type-Options "nosniff"

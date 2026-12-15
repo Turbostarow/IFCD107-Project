@@ -124,7 +124,7 @@ services:
     image: quay.io/keycloak/keycloak:26.0
     profiles: ["auth", "full"]
     restart: unless-stopped
-    command: ["start-dev"]
+    command: ["start-dev", "--import-realm"]
     environment:
       KC_DB: postgres
       KC_DB_URL: jdbc:postgresql://keycloak-db:5432/${KEYCLOAK_DB}
@@ -138,6 +138,8 @@ services:
         condition: service_healthy
     networks:
       - internal
+    volumes:
+      - ./keycloak:/opt/keycloak/data/import:ro
 
   proxy:
     image: caddy:2-alpine
