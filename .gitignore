@@ -19,7 +19,11 @@ env/
 *.p12
 
 # Data & ML artifacts
-data/
+data/*
+!data/examples/
+data/examples/*
+!data/examples/housing_2000.csv
+!data/examples/housing_dictionary.json
 artifacts/
 uploads/
 *.joblib

@@ -1,0 +1,84 @@
+{
+  "dataset_name": "housing_2000",
+  "seed": 42,
+  "row_count": 2000,
+  "target_column": "precio_eur",
+  "identifier_columns": [
+    "property_id"
+  ],
+  "columns": [
+    {
+      "name": "property_id",
+      "role": "identifier",
+      "type": "string",
+      "unit": null,
+      "nullable": false,
+      "available_at_prediction": true,
+      "description": "Identificador interno de vivienda; excluido de features por defecto."
+    },
+    {
+      "name": "superficie_m2",
+      "role": "feature",
+      "type": "float",
+      "unit": "m2",
+      "nullable": false,
+      "available_at_prediction": true,
+      "description": "Superficie util de la vivienda (> 0)."
+    },
+    {
+      "name": "habitaciones",
+      "role": "feature",
+      "type": "integer",
+      "unit": "count",
+      "nullable": false,
+      "available_at_prediction": true,
+      "description": "Numero de habitaciones."
+    },
+    {
+      "name": "antiguedad_anios",
+      "role": "feature",
+      "type": "integer",
+      "unit": "years",
+      "nullable": true,
+      "available_at_prediction": true,
+      "description": "Antiguedad del inmueble en anios (puede faltar)."
+    },
+    {
+      "name": "distancia_centro_km",
+      "role": "feature",
+      "type": "float",
+      "unit": "km",
+      "nullable": false,
+      "available_at_prediction": true,
+      "description": "Distancia al centro urbano en kilometros."
+    },
+    {
+      "name": "zona",
+      "role": "feature",
+      "type": "category",
+      "unit": null,
+      "nullable": false,
+      "available_at_prediction": true,
+      "description": "Zona geografica (centro, norte, sur, este, oeste)."
+    },
+    {
+      "name": "eficiencia_energetica",
+      "role": "feature",
+      "type": "category",
+      "unit": null,
+      "nullable": true,
+      "available_at_prediction": true,
+      "description": "Certificado energetico A-E (puede faltar)."
+    },
+    {
+      "name": "precio_eur",
+      "role": "target",
+      "type": "float",
+      "unit": "EUR",
+      "nullable": false,
+      "available_at_prediction": false,
+      "description": "Precio de venta objetivo en euros; desconocido al predecir."
+    }
+  ],
+  "limitations": "Datos sinteticos docentes generados con ruido gaussiano; no representan transacciones reales ni demuestran causalidad."
+}
