@@ -72,6 +72,8 @@ scripts/        # Scripts de verificación
 
 ## Documentación por sesión
 
+- [Validación integral y entrega](docs/validacion-final.md)
+
 - **Sesión 1 — Diseño, requisitos, seguridad, revisión y evidencia:**
   - [01 — Diseño y arquitectura](docs/sesion-01/01-diseno-arquitectura.md)
   - [02 — Requisitos y backlog (Given/When/Then)](docs/sesion-01/02-requisitos-backlog.md)
