@@ -18,6 +18,8 @@ from app.schemas.dataset import (
 from app.services.dataset_service import DatasetService, DatasetValidationError
 from app.services.preprocessing_service import analyze_csv, build_partition
 from app.services.model_service import compare_models
+from app.repositories.experiment_repository import ExperimentRepository
+from app.services.training_service import enqueue_training
 import pandas as pd
 
 router = APIRouter(prefix="/api/datasets", tags=["datasets"])
@@ -172,3 +174,31 @@ def compare_dataset_models(
             for item in results
         ],
     }
+
+
+@router.post("/{dataset_id}/experiments", status_code=status.HTTP_202_ACCEPTED)
+def create_experiment(
+    dataset_id: UUID,
+    estimator_key: str = Form(...),
+    user: CurrentUser = Depends(require_analista),
+    session: Session = Depends(get_db_session),
+) -> dict:
+    """Encola un entrenamiento y devuelve su identificador."""
+    try:
+        experiment = enqueue_training(session, dataset_id, user.sub, estimator_key)
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
+    return {"experiment_id": str(experiment.id), "job_id": experiment.job_id, "status": experiment.status}
+
+
+@router.get("/experiments/{experiment_id}")
+def get_experiment(
+    experiment_id: UUID,
+    user: CurrentUser = Depends(get_current_user),
+    session: Session = Depends(get_db_session),
+) -> dict:
+    """Consulta estado y metricas de un experimento propio."""
+    experiment = ExperimentRepository(session).get_by_id_and_owner(experiment_id, user.sub)
+    if experiment is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Experimento no encontrado.")
+    return {"experiment_id": str(experiment.id), "job_id": experiment.job_id, "status": experiment.status, "metrics": experiment.metrics_json, "error": experiment.error_message}
