@@ -54,7 +54,12 @@ def get_current_user(
             expected = hmac.new(settings.session_secret.encode(), payload.encode(), hashlib.sha256).hexdigest()
             if hmac.compare_digest(signature, expected) and int(expires) > int(time.time()):
                 sub = base64.urlsafe_b64decode(encoded_user + "===").decode()
-                return CurrentUser(sub=sub, roles=("analista",))
+                roles_by_username = {
+                    settings.dev_lector_username: ("lector",),
+                    settings.dev_analista_username: ("analista",),
+                    settings.dev_administrador_username: ("administrador",),
+                }
+                return CurrentUser(sub=sub, roles=roles_by_username.get(sub, ("analista",)))
         except (ValueError, TypeError, UnicodeDecodeError):
             pass
     sub = (x_dev_user or "dev-analista-1").strip()

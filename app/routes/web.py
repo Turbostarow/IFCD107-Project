@@ -25,9 +25,14 @@ def login(username: str = Form(...), password: str = Form(...)) -> RedirectRespo
     settings = get_settings()
     if settings.app_env not in {"development", "test"}:
         raise HTTPException(status_code=404, detail="Not found")
-    expected = settings.dev_password_hash
     supplied = hashlib.sha256(password.encode()).hexdigest()
-    if not expected or username != settings.dev_username or not hmac.compare_digest(supplied, expected):
+    users = {
+        settings.dev_lector_username: settings.dev_lector_password_hash,
+        settings.dev_analista_username: settings.dev_analista_password_hash,
+        settings.dev_administrador_username: settings.dev_administrador_password_hash,
+    }
+    expected = users.get(username, "")
+    if not expected or not hmac.compare_digest(supplied, expected):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Credenciales invalidas")
     encoded = base64.urlsafe_b64encode(username.encode()).decode().rstrip("=")
     expires = str(int(time.time()) + 8 * 60 * 60)
