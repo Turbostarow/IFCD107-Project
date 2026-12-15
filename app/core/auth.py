@@ -6,6 +6,8 @@ import base64
 import hashlib
 import hmac
 import time
+import jwt
+import httpx
 from fastapi import Cookie, Depends, Header, HTTPException, status
 
 from app.core.config import get_settings
@@ -26,14 +28,24 @@ def get_current_user(
     session: str | None = Cookie(default=None, alias="dev_session"),
     x_dev_user: str | None = Header(default=None, alias="X-Dev-User"),
     x_dev_roles: str | None = Header(default=None, alias="X-Dev-Roles"),
+    authorization: str | None = Header(default=None),
 ) -> CurrentUser:
     """Devuelve el usuario simulado unicamente en entorno local/test."""
     settings = get_settings()
     if settings.app_env not in {"development", "test"}:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Autenticacion OIDC/JWT requerida.",
-        )
+        if not authorization or not authorization.startswith("Bearer "):
+            raise HTTPException(status_code=401, detail="Token Bearer requerido.")
+        token = authorization.removeprefix("Bearer ").strip()
+        try:
+            config = httpx.get(f"{settings.oidc_issuer_url}/.well-known/openid-configuration", timeout=3).json()
+            keys = httpx.get(config["jwks_uri"], timeout=3).json()
+            header = jwt.get_unverified_header(token)
+            jwk = next(key for key in keys["keys"] if key["kid"] == header["kid"])
+            claims = jwt.decode(token, jwt.algorithms.RSAAlgorithm.from_jwk(jwk), algorithms=["RS256"], audience=settings.oidc_audience, issuer=settings.oidc_issuer_url)
+            roles = tuple(claims.get("realm_access", {}).get("roles", []))
+            return CurrentUser(sub=claims["sub"], roles=roles)
+        except Exception as exc:
+            raise HTTPException(status_code=401, detail="Token OIDC invalido.") from exc
     settings = get_settings()
     if session:
         try:

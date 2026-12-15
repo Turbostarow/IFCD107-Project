@@ -36,6 +36,9 @@ class Settings(BaseSettings):
     dev_username: str = Field(default="analyst")
     dev_password_hash: str = Field(default="")
     session_secret: str = Field(default="change-me-in-development")
+    oidc_issuer_url: str = Field(default="http://keycloak:8080/realms/ifcd107")
+    oidc_client_id: str = Field(default="ifcd107-web")
+    oidc_audience: str = Field(default="ifcd107-api")
 
 
 @lru_cache(maxsize=1)
